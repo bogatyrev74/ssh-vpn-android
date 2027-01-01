@@ -22,6 +22,53 @@ Android asks for permission to install apps from this source. The checksum is on
 [release page](https://github.com/bogatyrev74/ssh-vpn-android/releases/latest). The app contains no servers, add your own.
 A version you built yourself has a different signature and must be removed first.
 
+## Setup
+
+Replace `vpn.example.com` with your own server. The commands are for Debian and Ubuntu.
+
+**1. Log in to the server as root**
+
+```
+ssh root@vpn.example.com
+```
+
+**2. Create a user without a shell** and give it a long random password
+
+```
+adduser --shell /usr/sbin/nologin vpn
+```
+
+**3. Install the UDP service** (optional, without it only TCP and DNS work)
+
+```
+apt install -y git python3-venv
+git clone https://github.com/bogatyrev74/ssh-vpn-android
+ssh-vpn-android/server/install.sh
+systemctl status sshvpn-udp
+```
+
+No port has to be opened in the firewall, everything goes through SSH.
+
+**4. Write the config**, for example `servers.json`, and copy it to the phone
+
+```
+{
+  "servers": [
+    { "host": "vpn1.example.com", "port": 22, "user": "vpn", "password": "long-random-password" },
+    { "host": "vpn2.example.com", "port": 22, "user": "vpn", "password": "another-long-password" }
+  ]
+}
+```
+
+**5. Connect.** The app is in Russian so far:
+
+- "Импорт конфига (JSON)" imports the file, "Добавить сервер" adds a server by hand.
+- "Подключить" connects. Android asks once for permission to set up a VPN.
+- Open a page that shows your IP address. It has to be the address of the server.
+
+Delete `servers.json` from the phone afterwards, it contains the passwords. Give the login only to people you trust:
+it also reaches services that listen on 127.0.0.1 of the server.
+
 ## Build on Linux
 
 Commands for Ubuntu. JDK 17 or newer is required, tested with JDK 25 on Ubuntu 26.04. Android Studio is not needed.
