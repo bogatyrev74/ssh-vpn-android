@@ -14,19 +14,61 @@ apps -> TUN -> hev-socks5-tunnel -> SOCKS5 on localhost -> SSH channels -> serve
 - Names are resolved on the server, like `socks5h` in a browser.
 - Reconnects after a change between Wi-Fi and mobile data. Meanwhile nothing bypasses the VPN.
 
-## Build
+## Build on Linux
 
-Needs JDK 17 or newer and the Android SDK with NDK 29.0.14206865.
+Commands for Ubuntu. JDK 17 or newer is required, tested with JDK 25 on Ubuntu 26.04. Android Studio is not needed.
+If you already have the SDK, set `ANDROID_HOME` and start with the second block.
 
 ```
+sudo apt install openjdk-25-jdk git curl unzip
+
+export ANDROID_HOME=~/Android/Sdk
+mkdir -p $ANDROID_HOME/cmdline-tools && cd $ANDROID_HOME/cmdline-tools
+curl -LO https://dl.google.com/android/repository/commandlinetools-linux-17093898_latest.zip
+unzip -q commandlinetools-linux-17093898_latest.zip && mv cmdline-tools latest
+export PATH=$ANDROID_HOME/cmdline-tools/latest/bin:$ANDROID_HOME/platform-tools:$ANDROID_HOME/emulator:$PATH
+
+yes | sdkmanager --licenses
+sdkmanager "platform-tools" "platforms;android-36" "build-tools;36.0.0" "ndk;29.0.14206865"
+```
+
+```
+cd ~
 git clone --recursive https://github.com/bogatyrev74/ssh-vpn-android
 cd ssh-vpn-android
-export ANDROID_HOME=~/Android/Sdk
 ./gradlew testDebugUnitTest assembleDebug
+```
+
+The APK is in `app/build/outputs/apk/debug/`. Install it on a phone with USB debugging enabled:
+
+```
+adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
 Add servers in the app or import a JSON file, see `config.example.json`. For a signed release create
 `keystore.properties` with `storeFile`, `keyAlias` and `password`.
+
+## Tests on Linux
+
+`./gradlew testDebugUnitTest` starts an SSH server inside the test and needs neither a phone nor a real server. It
+checks data transfer, a stalled connection next to a working one, wrong logins, a changed host key, a dropped
+connection, the UDP stream and the random server choice.
+
+The UDP service has its own test, Python 3 is enough:
+
+```
+python3 server/test_relay.py
+```
+
+To try the app without a phone, use the emulator (needs KVM):
+
+```
+sdkmanager "emulator" "system-images;android-34;google_apis;x86_64"
+avdmanager create avd -n vpntest -k "system-images;android-34;google_apis;x86_64" -d pixel_6
+emulator -avd vpntest
+```
+
+Then install the APK with `adb` as above.
 
 ## UDP
 
