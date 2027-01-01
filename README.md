@@ -14,6 +14,14 @@ apps -> TUN -> hev-socks5-tunnel -> SOCKS5 on localhost -> SSH channels -> serve
 - Names are resolved on the server, like `socks5h` in a browser.
 - Reconnects after a change between Wi-Fi and mobile data. Meanwhile nothing bypasses the VPN.
 
+## Download
+
+**[ssh-vpn-android.apk](https://github.com/bogatyrev74/ssh-vpn-android/releases/latest/download/ssh-vpn-android.apk)** (4 MB, Android 8 or newer)
+
+Android asks for permission to install apps from this source. The checksum is on the
+[release page](https://github.com/bogatyrev74/ssh-vpn-android/releases/latest). The app contains no servers, add your own.
+A version you built yourself has a different signature and must be removed first.
+
 ## Build on Linux
 
 Commands for Ubuntu. JDK 17 or newer is required, tested with JDK 25 on Ubuntu 26.04. Android Studio is not needed.

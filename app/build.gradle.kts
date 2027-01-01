@@ -11,10 +11,17 @@ android {
         applicationId = "dev.sshvpn"
         minSdk = 26
         targetSdk = 36
-        versionCode = 2
-        versionName = "0.2"
+        versionCode = 110213
+        versionName = "11.2.13"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
-        externalNativeBuild { ndkBuild { targets += "hev-socks5-tunnel" } }
+        externalNativeBuild {
+            ndkBuild {
+                targets += "hev-socks5-tunnel"
+                // Keeps local source paths out of the library. -O3 repeats the flag from
+                // the library's Application.mk, which this setting overrides.
+                cFlags += listOf("-O3", "-ffile-prefix-map=$rootDir=.")
+            }
+        }
     }
     externalNativeBuild { ndkBuild { path = file("../third_party/hev-socks5-tunnel/Android.mk") } }
 
