@@ -1,0 +1,6 @@
+{
+  "servers": [
+    { "host": "vpn1.example.com", "port": 22, "user": "me", "password": "secret" },
+    { "host": "vpn2.example.com", "user": "me", "key": "-----BEGIN OPENSSH PRIVATE KEY-----\n...\n-----END OPENSSH PRIVATE KEY-----" }
+  ]
+}

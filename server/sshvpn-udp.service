@@ -1,0 +1,27 @@
+[Unit]
+Description=UDP relay for SSH VPN (loopback only)
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+ExecStart=/opt/sshvpn-udp/.venv/bin/python /opt/sshvpn-udp/udp_relay.py
+Environment=PORT=7313 BLOCK_PORTS=443 PYTHONDONTWRITEBYTECODE=1
+Restart=always
+RestartSec=2
+DynamicUser=yes
+LimitNOFILE=16384
+MemoryMax=256M
+TasksMax=64
+NoNewPrivileges=yes
+ProtectSystem=strict
+ProtectHome=yes
+PrivateTmp=yes
+PrivateDevices=yes
+ProtectKernelTunables=yes
+ProtectKernelModules=yes
+ProtectControlGroups=yes
+RestrictAddressFamilies=AF_INET AF_INET6 AF_UNIX AF_NETLINK
+CapabilityBoundingSet=
+
+[Install]
+WantedBy=multi-user.target
