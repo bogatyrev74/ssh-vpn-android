@@ -11,8 +11,8 @@ android {
         applicationId = "dev.sshvpn"
         minSdk = 26
         targetSdk = 36
-        versionCode = 110213
-        versionName = "11.2.13"
+        versionCode = 110214
+        versionName = "11.2.14"
         ndk { abiFilters += listOf("arm64-v8a", "armeabi-v7a", "x86_64") }
         externalNativeBuild {
             ndkBuild {

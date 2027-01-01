@@ -12,8 +12,11 @@ import javax.crypto.KeyGenerator
 import javax.crypto.SecretKey
 import javax.crypto.spec.GCMParameterSpec
 
+/** Server number [index] (from 1) in a config is unusable. */
+class BadServerException(val index: Int, val problem: Problem) : Exception("server $index: $problem")
+
 /** Connection settings, encrypted with a key held in the Android Keystore. */
-class Store(ctx: Context) : HostKeyStore {
+class Store(private val ctx: Context) : HostKeyStore {
     private val prefs = ctx.getSharedPreferences("config", Context.MODE_PRIVATE)
 
     fun save(servers: List<SshConfig>) {
@@ -31,7 +34,7 @@ class Store(ctx: Context) : HostKeyStore {
             cipher.init(Cipher.DECRYPT_MODE, secret(), GCMParameterSpec(128, blob, 0, 12))
             parse(String(cipher.doFinal(blob, 12, blob.size - 12)))
         }.getOrElse {
-            VpnState.log("Не удалось прочитать сохранённый конфиг")
+            VpnState.log(ctx.getString(R.string.log_config_unreadable))
             emptyList()
         }
     }
@@ -40,7 +43,7 @@ class Store(ctx: Context) : HostKeyStore {
 
     override fun put(host: String, port: Int, value: String) {
         prefs.edit().putString("hk:$host:$port", value).apply()
-        VpnState.log("Запомнил ключ сервера: $value")
+        VpnState.log(ctx.getString(R.string.log_host_key, value))
     }
 
     fun forgetHostKey(host: String, port: Int) = prefs.edit().remove("hk:$host:$port").apply()
@@ -62,7 +65,7 @@ class Store(ctx: Context) : HostKeyStore {
     companion object {
         private const val AES = "AES/GCM/NoPadding"
 
-        /** Parses {"servers":[{host, port?, user, password?, key?}]}; throws with a readable message. */
+        /** Parses {"servers":[{host, port?, user, password?, key?}]}; throws if it is invalid. */
         fun parse(text: String): List<SshConfig> {
             val arr = JSONObject(text).getJSONArray("servers")
             return (0 until arr.length()).map { i ->
@@ -71,12 +74,12 @@ class Store(ctx: Context) : HostKeyStore {
                     j.getString("host").trim(), j.optInt("port", 22), j.getString("user").trim(),
                     j.optString("password"), j.optString("key").trim(),
                 )
-                c.problem()?.let { throw IllegalArgumentException("сервер ${i + 1}: $it") }
+                c.problem()?.let { throw BadServerException(i + 1, it) }
                 c
             }
         }
 
-        private fun toJson(servers: List<SshConfig>): String {
+        fun toJson(servers: List<SshConfig>): String {
             val arr = JSONArray()
             servers.forEach {
                 arr.put(
@@ -84,7 +87,7 @@ class Store(ctx: Context) : HostKeyStore {
                         .put("password", it.password).put("key", it.privateKey)
                 )
             }
-            return JSONObject().put("servers", arr).toString()
+            return JSONObject().put("servers", arr).toString(2).replace("\\/", "/")
         }
     }
 }

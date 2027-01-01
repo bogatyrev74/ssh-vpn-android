@@ -27,14 +27,16 @@ data class SshConfig(
     val privateKey: String,
 ) {
     /** Why this entry is unusable, or null if it is fine. */
-    fun problem(): String? = when {
-        host.isBlank() -> "не указан адрес"
-        port !in 1..65535 -> "неверный порт"
-        user.isBlank() -> "не указан логин"
-        password.isEmpty() && privateKey.isBlank() -> "нужен пароль или ключ"
+    fun problem(): Problem? = when {
+        host.isBlank() -> Problem.HOST
+        port !in 1..65535 -> Problem.PORT
+        user.isBlank() -> Problem.USER
+        password.isEmpty() && privateKey.isBlank() -> Problem.SECRET
         else -> null
     }
 }
+
+enum class Problem { HOST, PORT, USER, SECRET }
 
 /**
  * Random server choice. Avoids the one that just failed when there is an alternative,
@@ -60,8 +62,7 @@ interface HostKeyStore {
     fun put(host: String, port: Int, value: String)
 }
 
-class HostKeyChangedException(val fingerprint: String) :
-    Exception("Ключ сервера изменился: $fingerprint")
+class HostKeyChangedException(val fingerprint: String) : Exception("Host key changed: $fingerprint")
 
 /** One SSH connection that opens direct-tcpip channels. No Android dependencies. */
 class SshTunnel private constructor(private val client: SSHClient) : Closeable {

@@ -73,7 +73,7 @@ class SshVpnService : VpnService() {
                 val changed = network != null
                 network = n
                 if (changed) {
-                    VpnState.log("Сеть сменилась")
+                    VpnState.log(getString(R.string.log_network_changed))
                     abortConnection()
                 }
                 wake.release()
@@ -109,7 +109,7 @@ class SshVpnService : VpnService() {
                 watchNetwork(cm)
                 loop()
             } catch (e: Throwable) {
-                VpnState.log("Ошибка: ${describe(e)}")
+                VpnState.log(getString(R.string.log_error, describe(e)))
             } finally {
                 stopping = true
                 runCatching { cm.unregisterNetworkCallback(netCallback) }
@@ -117,7 +117,7 @@ class SshVpnService : VpnService() {
                 socks?.close()
                 if (tun != null) native.TProxyStopService()
                 tun?.close()
-                VpnState.log("Остановлено")
+                VpnState.log(getString(R.string.log_stopped))
                 main.post {
                     if (worker === this) {
                         worker = null
@@ -137,10 +137,10 @@ class SshVpnService : VpnService() {
                 setStatus(if (tun == null) Status.CONNECTING else Status.RECONNECTING)
                 wake.drainPermits()
                 // Reloaded every time, so edits apply on the next connection.
-                val cfg = picker.pick(store.load()) ?: return VpnState.log("Нет доступных серверов в конфиге")
+                val cfg = picker.pick(store.load()) ?: return VpnState.log(getString(R.string.log_no_servers))
                 var retryNow = false
                 try {
-                    VpnState.log("Подключаюсь к ${cfg.host}:${cfg.port}")
+                    VpnState.log(getString(R.string.log_connecting, "${cfg.host}:${cfg.port}"))
                     val t = SshTunnel.connect(cfg, store) { synchronized(this) { pending = it } }
                     tunnel = t
                     if (stopping) return
@@ -148,19 +148,19 @@ class SshVpnService : VpnService() {
                     failures = 0
                     picker.worked()
                     setStatus(Status.ON)
-                    VpnState.log("Туннель работает через ${cfg.host}")
+                    VpnState.log(getString(R.string.log_connected, cfg.host))
                     t.awaitClosed()
-                    if (!stopping) VpnState.log("SSH-соединение потеряно")
+                    if (!stopping) VpnState.log(getString(R.string.log_lost))
                 } catch (e: HostKeyChangedException) {
-                    VpnState.log("${e.message}. Если это ожидаемо, сбросьте ключ сервера.")
+                    VpnState.log(getString(R.string.log_key_changed, cfg.host, e.fingerprint))
                     picker.reject(cfg)
                     retryNow = true
                 } catch (e: UserAuthException) {
-                    VpnState.log("${cfg.host} отклонил вход: проверьте логин, пароль или ключ")
+                    VpnState.log(getString(R.string.log_auth_failed, cfg.host))
                     picker.reject(cfg)
                     retryNow = true
                 } catch (e: java.io.IOException) {
-                    if (!stopping) VpnState.log("Не удалось: ${describe(e)}")
+                    if (!stopping) VpnState.log(getString(R.string.log_failed, describe(e)))
                     picker.failed(cfg)
                 } finally {
                     tunnel?.close()
@@ -187,7 +187,7 @@ class SshVpnService : VpnService() {
                 .addDnsServer(DNS)
                 .addDisallowedApplication(packageName) // keeps the SSH socket itself out of the VPN
                 .apply { if (Build.VERSION.SDK_INT >= 29) setMetered(false) }
-                .establish() ?: error("нет разрешения на VPN")
+                .establish() ?: error(getString(R.string.error_permission))
             tun = fd
             // mapdns answers DNS with fake addresses and passes the real name to SOCKS,
             // so names are resolved on the SSH server (like socks5h in a browser).
@@ -216,7 +216,7 @@ class SshVpnService : VpnService() {
                   tcp-read-write-timeout: 3600000
                 """.trimIndent() + "\n"
             )
-            check(native.TProxyStartService(conf.path, fd.fd)) { "tun2socks не запустился" }
+            check(native.TProxyStartService(conf.path, fd.fd)) { getString(R.string.error_tunnel) }
         }
     }
 
@@ -230,10 +230,10 @@ class SshVpnService : VpnService() {
         val n = Notification.Builder(this, "vpn")
             .setSmallIcon(R.drawable.ic_vpn)
             .setContentTitle("SSH VPN")
-            .setContentText(s.label)
+            .setContentText(getString(s.label))
             .setContentIntent(open)
             .setOngoing(true)
-            .addAction(Notification.Action.Builder(null, "Отключить", stop).build())
+            .addAction(Notification.Action.Builder(null, getString(R.string.disconnect), stop).build())
             .build()
         if (Build.VERSION.SDK_INT >= 34) startForeground(1, n, ServiceInfo.FOREGROUND_SERVICE_TYPE_SPECIAL_USE)
         else startForeground(1, n)

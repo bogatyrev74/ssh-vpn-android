@@ -10,6 +10,7 @@ apps -> TUN -> hev-socks5-tunnel -> SOCKS5 on localhost -> SSH channels -> serve
 ```
 
 - Several servers, a random one for every connection. If one does not answer, another one is tried.
+- English, German and Russian, following the language of the phone.
 - Login with password or private key. The server's host key is remembered, a changed key is refused.
 - Names are resolved on the server, like `socks5h` in a browser.
 - Reconnects after a change between Wi-Fi and mobile data. Meanwhile nothing bypasses the VPN.
@@ -49,7 +50,10 @@ systemctl status sshvpn-udp
 
 No port has to be opened in the firewall, everything goes through SSH.
 
-**4. Write the config**, for example `servers.json`, and copy it to the phone
+**4. Enter your server in the app.** Open "Config" and tap "Add server": address, port, user `vpn` and its password.
+Add as many servers as you like, a random one is used for every connection.
+
+For several servers a text is quicker. Paste it under "Edit as text (JSON)", or import it as a file:
 
 ```
 {
@@ -60,13 +64,10 @@ No port has to be opened in the firewall, everything goes through SSH.
 }
 ```
 
-**5. Connect.** The app is in Russian so far:
+**5. Tap "Connect".** Android asks once for permission to set up a VPN. Then open a page that shows your IP address. It
+has to be the address of the server.
 
-- "Импорт конфига (JSON)" imports the file, "Добавить сервер" adds a server by hand.
-- "Подключить" connects. Android asks once for permission to set up a VPN.
-- Open a page that shows your IP address. It has to be the address of the server.
-
-Delete `servers.json` from the phone afterwards, it contains the passwords. Give the login only to people you trust:
+If you imported a file, delete it from the phone afterwards, it contains the passwords. Give the login only to people you trust:
 it also reaches services that listen on 127.0.0.1 of the server.
 
 ## Build on Linux
@@ -100,7 +101,7 @@ The APK is in `app/build/outputs/apk/debug/`. Install it on a phone with USB deb
 adb install -r app/build/outputs/apk/debug/app-debug.apk
 ```
 
-Add servers in the app or import a JSON file, see `config.example.json`. For a signed release create
+For a signed release create
 `keystore.properties` with `storeFile`, `keyAlias` and `password`.
 
 ## Tests on Linux

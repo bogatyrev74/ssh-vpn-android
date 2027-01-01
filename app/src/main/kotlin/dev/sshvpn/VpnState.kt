@@ -7,8 +7,8 @@ import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
 
-enum class Status(val label: String) {
-    OFF("Отключено"), CONNECTING("Подключение…"), ON("Подключено"), RECONNECTING("Переподключение…")
+enum class Status(val label: Int) {
+    OFF(R.string.off), CONNECTING(R.string.connecting), ON(R.string.on), RECONNECTING(R.string.reconnecting)
 }
 
 /** Process-wide state shared by the service and the activity. */
